@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#059669" />
+    <meta
+      name="description"
+      content="StockMata — simple offline-first shop stock, sales, and debt tracker."
+    />
+    <title>StockMata</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">S</div>
+          <div>
+            <div class="brand-name">StockMata</div>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <button
+            id="shopSwitcherBtn"
+            type="button"
+            class="shop-pill"
+            aria-label="Switch or create test shop"
+          >
+            <span id="activeShopName" class="shop-pill-name">Loading...</span>
+            <span aria-hidden="true">&#9662;</span>
+          </button>
+          <span id="offlineBadge" class="status-pill" aria-live="polite">Checking...</span>
+        </div>
+      </header>
+
+      <div id="simDateBanner" class="sim-banner hidden" role="status">
+        <span id="simDateText">Simulated date</span>
+        <button id="simResetBtn" type="button" class="sim-reset-btn">Reset to today</button>
+      </div>
+
+      <main class="main-content">
+        <div id="globalAlert" class="alert alert-error hidden" role="alert"></div>
+
+        <!-- HOME VIEW -->
+        <section id="view-home" aria-label="Home">
+          <div id="homeEmptyState" class="card">
+            <div class="section-header">
+              <h1 class="section-title">Start your shop</h1>
+              <span id="homeShopTag" class="badge badge-emerald">Practice</span>
+            </div>
+            <p class="muted" style="margin: 0 0 12px">
+              Add your first product to record sales, stock, expenses, and customer debts offline.
+            </p>
+            <div class="form-stack">
+              <button id="emptyAddProductBtn" type="button" class="btn btn-primary btn-block">
+                Add product
+              </button>
+              <button id="emptyNewShopBtn" type="button" class="btn btn-secondary btn-block">
+                New test shop
+              </button>
+            </div>
+          </div>
+
+          <div id="homeActiveState" class="form-stack hidden">
+            <div class="date-bar">
+              <span id="homeDateLabel" class="muted" style="font-weight: 600">Today (Lagos)</span>
+            </div>
+
+            <div class="card card-compact form-stack" style="gap: 8px">
+              <div class="action-grid-2x2">
+                <button id="homeRecordSaleBtn" type="button" class="btn btn-primary">
+                  Record sale
+                </button>
+                <button id="homeAddStockBtn" type="button" class="btn btn-soft">
+                  Add stock
+                </button>
+                <button id="homeRecordExpenseBtn" type="button" class="btn btn-secondary">
+                  Record expense
+                </button>
+                <button id="homeCollectPayBtn" type="button" class="btn btn-secondary">
+                  Collect payment
+                </button>
+              </div>
+              <div class="action-row">
+                <button id="homeCheckBusinessBtn" type="button" class="btn btn-soft" style="border-color: var(--emerald)">
+                  Check My Business
+                </button>
+                <button id="homeCloseDayBtn" type="button" class="btn btn-secondary">
+                  Close the day
+                </button>
+              </div>
+            </div>
+
+            <div id="homePendingCheckCard" class="alert alert-amber hidden">
+              <div class="section-header" style="margin-bottom: 4px">
+                <strong>Needs recount / review</strong>
+                <button id="homeRecountPendingBtn" type="button" class="chip-btn">
+                  Recount
+                </button>
+              </div>
+              <div id="homePendingCheckList" class="small"></div>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat-box">
+                <div class="stat-label">Today's sales</div>
+                <div id="homeTodaySales" class="stat-value">₦0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Today's receipts</div>
+                <div id="homeTodayReceipts" class="stat-value emerald">₦0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Today's profit</div>
+                <div id="homeTodayProfit" class="stat-value">₦0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Outstanding debt (all days)</div>
+                <div id="homeTotalDebt" class="stat-value">₦0</div>
+              </div>
+            </div>
+
+            <div id="homeLowStockCard" class="alert alert-amber hidden">
+              <div class="section-header" style="margin-bottom: 4px">
+                <strong>Low stock alert</strong>
+                <button id="homeViewLowStockBtn" type="button" class="chip-btn">
+                  View stock
+                </button>
+              </div>
+              <div id="homeLowStockList" class="small"></div>
+            </div>
+
+            <div class="card card-compact">
+              <div class="section-header">
+                <h2 class="section-title">Recent activity</h2>
+                <button id="homeOpenReportsBtn" type="button" class="chip-btn">
+                  Reports
+                </button>
+              </div>
+              <div id="homeRecentActivity" class="list-stack"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SELL VIEW -->
+        <section id="view-sell" class="hidden" aria-label="Sell">
+          <div id="sellNoProducts" class="card hidden">
+            <h2 class="section-title" style="margin-bottom: 6px">No products yet</h2>
+            <p class="muted" style="margin: 0 0 12px">
+              Add a product first before recording a sale.
+            </p>
+            <button id="sellAddProductBtn" type="button" class="btn btn-primary btn-block">
+              Add product
+            </button>
+          </div>
+
+          <form id="sellForm" class="card form-stack hidden" novalidate>
+            <div class="section-header" style="margin-bottom: 2px">
+              <h1 class="section-title">Record sale</h1>
+              <span id="sellDateBadge" class="badge badge-emerald">Lagos</span>
+            </div>
+
+            <div id="sellError" class="alert alert-error hidden" role="alert"></div>
+
+            <div class="field">
+              <label for="sellProductSelect">Product</label>
+              <select id="sellProductSelect" class="select"></select>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="sellQtyInput">Quantity</label>
+                <div class="stepper">
+                  <button id="qtyMinusBtn" type="button" class="btn btn-secondary" aria-label="Decrease quantity">
+                    -
+                  </button>
+                  <input
+                    id="sellQtyInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    step="1"
+                    value="1"
+                    class="input"
+                  />
+                  <button id="qtyPlusBtn" type="button" class="btn btn-secondary" aria-label="Increase quantity">
+                    +
+                  </button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="sellPriceInput">Unit price (₦)</label>
+                <input
+                  id="sellPriceInput"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="0.01"
+                  class="input"
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="section-header" style="margin-bottom: 0">
+                <label for="sellPaidInput">Amount paid now (₦)</label>
+                <div style="display: flex; gap: 6px">
+                  <button id="payFullChip" type="button" class="chip-btn">
+                    Full
+                  </button>
+                  <button id="payZeroChip" type="button" class="chip-btn">
+                    ₦0 Credit
+                  </button>
+                </div>
+              </div>
+              <input
+                id="sellPaidInput"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                class="input"
+              />
+            </div>
+
+            <div id="sellCustomerSection" class="form-stack hidden" style="padding: 10px; border-radius: 11px; background: var(--surface-soft); border: 1px solid var(--border)">
+              <div class="field">
+                <label for="sellCustomerSelect">Customer (for partial/credit balance)</label>
+                <select id="sellCustomerSelect" class="select"></select>
+              </div>
+              <div id="sellNewCustomerField" class="field">
+                <label for="sellCustomerAliasInput">Customer alias</label>
+                <input
+                  id="sellCustomerAliasInput"
+                  type="text"
+                  maxlength="40"
+                  placeholder="e.g. Customer A"
+                  autocomplete="off"
+                  class="input"
+                />
+              </div>
+            </div>
+
+            <div class="summary-box" aria-live="polite">
+              <div class="summary-row">
+                <span>Sale total</span>
+                <strong id="previewTotal">₦0</strong>
+              </div>
+              <div class="summary-row">
+                <span>Paid now</span>
+                <strong id="previewPaid">₦0</strong>
+              </div>
+              <div class="summary-row">
+                <span>Balance due (debt)</span>
+                <strong id="previewDebt">₦0</strong>
+              </div>
+              <div class="summary-row summary-total">
+                <span>Units left after sale</span>
+                <span id="previewUnitsLeft">0</span>
+              </div>
+            </div>
+
+            <button id="saveSaleBtn" type="submit" class="btn btn-primary btn-block">
+              Save sale
+            </button>
+          </form>
+
+          <div id="saleReceiptCard" class="card form-stack hidden" aria-live="polite">
+            <div class="section-header" style="margin-bottom: 0">
+              <h2 class="section-title">Sale saved</h2>
+              <span class="badge badge-emerald">Receipt</span>
+            </div>
+            <div id="receiptMeta" class="muted"></div>
+            <div class="summary-box">
+              <div class="summary-row">
+                <span>Product</span>
+                <strong id="receiptProduct">-</strong>
+              </div>
+              <div class="summary-row">
+                <span>Quantity &times; Price</span>
+                <strong id="receiptQtyPrice">-</strong>
+              </div>
+              <div class="summary-row">
+                <span>Sale total</span>
+                <strong id="receiptTotal">₦0</strong>
+              </div>
+              <div class="summary-row">
+                <span>Paid now</span>
+                <strong id="receiptPaid">₦0</strong>
+              </div>
+              <div class="summary-row">
+                <span>Balance due</span>
+                <strong id="receiptDebt">₦0</strong>
+              </div>
+              <div id="receiptCustomerRow" class="summary-row hidden">
+                <span>Customer</span>
+                <strong id="receiptCustomer">-</strong>
+              </div>
+              <div class="summary-row summary-total">
+                <span>Units left</span>
+                <span id="receiptUnitsLeft">0</span>
+              </div>
+            </div>
+            <div class="action-row">
+              <button id="receiptSellAgainBtn" type="button" class="btn btn-primary">
+                Sell another
+              </button>
+              <button id="receiptHomeBtn" type="button" class="btn btn-secondary">
+                Back to Home
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- STOCK VIEW -->
+        <section id="view-stock" class="hidden" aria-label="Stock">
+          <div class="card card-compact">
+            <div class="section-header" style="margin-bottom: 8px">
+              <div>
+                <h1 class="section-title">Stock</h1>
+                <div id="stockCountLabel" class="muted">0 products</div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button id="stockAddProductBtn" type="button" class="btn btn-primary">
+                Add product
+              </button>
+              <button id="stockAddStockBtn" type="button" class="btn btn-soft">
+                Add stock
+              </button>
+            </div>
+          </div>
+          <div id="stockList" class="list-stack"></div>
+        </section>
+
+        <!-- DEBTS VIEW -->
+        <section id="view-debts" class="hidden" aria-label="Debts">
+          <div class="card card-compact">
+            <div class="section-header" style="margin-bottom: 2px">
+              <h1 class="section-title">Customer debts</h1>
+              <span class="badge badge-neutral">All days</span>
+            </div>
+            <div id="debtsTotalDisplay" class="stat-value amber" style="margin-top: 2px">₦0</div>
+            <div id="debtsCountLabel" class="muted">0 open debts</div>
+          </div>
+          <div id="debtsList" class="list-stack"></div>
+        </section>
+
+        <!-- REPORTS VIEW -->
+        <section id="view-reports" class="hidden" aria-label="Reports">
+          <div class="card card-compact form-stack">
+            <div class="section-header" style="margin-bottom: 0">
+              <h1 class="section-title">Reports</h1>
+            </div>
+            <div class="field">
+              <label for="reportDateSelect">Lagos calendar day</label>
+              <select id="reportDateSelect" class="select"></select>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <button type="button" class="stat-box clickable active-report" data-report-panel="sales">
+              <div class="stat-label">Sales (day)</div>
+              <div id="repSalesVal" class="stat-value">₦0</div>
+            </button>
+            <button type="button" class="stat-box clickable" data-report-panel="receipts">
+              <div class="stat-label">Receipts (day)</div>
+              <div id="repReceiptsVal" class="stat-value emerald">₦0</div>
+            </button>
+            <button type="button" class="stat-box clickable" data-report-panel="profit">
+              <div class="stat-label">Recorded profit (day)</div>
+              <div id="repProfitVal" class="stat-value">₦0</div>
+            </button>
+            <button type="button" class="stat-box clickable" data-report-panel="debt">
+              <div class="stat-label">Debt (all days)</div>
+              <div id="repDebtVal" class="stat-value">₦0</div>
+            </button>
+          </div>
+
+          <div class="card card-compact">
+            <div class="section-header">
+              <h2 id="reportDetailTitle" class="section-title">Sales entries</h2>
+              <span id="reportDetailCount" class="muted">0</span>
+            </div>
+            <div id="reportDetailBody" class="list-stack"></div>
+          </div>
+
+          <div class="card card-compact">
+            <div class="section-header">
+              <h2 class="section-title">Stock additions (day)</h2>
+              <span id="reportRestocksCount" class="muted">0</span>
+            </div>
+            <div id="reportRestocksList" class="list-stack"></div>
+          </div>
+
+          <div class="card card-compact">
+            <div class="section-header">
+              <h2 class="section-title">Correction history</h2>
+              <span id="reportCorrectionsCount" class="muted">0</span>
+            </div>
+            <div id="reportCorrectionsList" class="list-stack"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- All 5 tabs active in Stage 2 -->
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-btn active" data-tab="home">
+          <span class="nav-icon" aria-hidden="true">&#8962;</span>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="sell">
+          <span class="nav-icon" aria-hidden="true">&#8358;</span>
+          <span>Sell</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="stock">
+          <span class="nav-icon" aria-hidden="true">&#9635;</span>
+          <span>Stock</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="debts">
+          <span class="nav-icon" aria-hidden="true">&#9776;</span>
+          <span>Debts</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="reports">
+          <span class="nav-icon" aria-hidden="true">&#9636;</span>
+          <span>Reports</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ADD PRODUCT MODAL -->
+    <div id="productModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 id="productModalTitle" class="section-title">Add product</h2>
+          <button id="closeProductModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <form id="productForm" class="form-stack" novalidate>
+          <div id="productFormError" class="alert alert-error hidden" role="alert"></div>
+
+          <div class="field">
+            <label for="prodNameInput">Product name</label>
+            <input
+              id="prodNameInput"
+              type="text"
+              placeholder="e.g. Perfume"
+              autocomplete="off"
+              class="input"
+              required
+            />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="prodUnitsInput">Opening units</label>
+              <input
+                id="prodUnitsInput"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                placeholder="20"
+                class="input"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="prodThresholdInput">Low-stock alert (opt.)</label>
+              <input
+                id="prodThresholdInput"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                placeholder="e.g. 5"
+                class="input"
+              />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="prodCostInput">Unit cost (₦)</label>
+              <input
+                id="prodCostInput"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="3000"
+                class="input"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="prodPriceInput">Selling price (₦)</label>
+              <input
+                id="prodPriceInput"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="5000"
+                class="input"
+                required
+              />
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="prodCostUnknownChk" type="checkbox" />
+            <span>Cost not known yet (marks profit incomplete)</span>
+          </label>
+
+          <button id="saveProductBtn" type="submit" class="btn btn-primary btn-block">
+            Save product
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ADD STOCK (RESTOCK) MODAL -->
+    <div id="restockModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="restockModalTitle">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 id="restockModalTitle" class="section-title">Add stock (Restock)</h2>
+          <button id="closeRestockModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <form id="restockForm" class="form-stack" novalidate>
+          <div id="restockFormError" class="alert alert-error hidden" role="alert"></div>
+          <p class="muted" style="margin: 0">
+            Adds a new FIFO cost batch. Does not create an expense or change earlier sales.
+          </p>
+
+          <div class="field">
+            <label for="restockProductSelect">Product</label>
+            <select id="restockProductSelect" class="select"></select>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="restockUnitsInput">Added units</label>
+              <input
+                id="restockUnitsInput"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                step="1"
+                placeholder="10"
+                class="input"
+              />
+            </div>
+            <div class="field">
+              <label for="restockCostInput">New unit cost (₦)</label>
+              <input
+                id="restockCostInput"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.01"
+                placeholder="3500"
+                class="input"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="restockPriceInput">Selling price for new sales (₦, optional)</label>
+            <input
+              id="restockPriceInput"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="0.01"
+              class="input"
+            />
+          </div>
+
+          <label class="checkbox-row">
+            <input id="restockCostUnknownChk" type="checkbox" />
+            <span>Cost not known yet (marks profit incomplete when sold)</span>
+          </label>
+
+          <button id="saveRestockBtn" type="submit" class="btn btn-primary btn-block">
+            Save restock
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- RECORD EXPENSE MODAL -->
+    <div id="expenseModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 id="expenseModalTitle" class="section-title">Record expense</h2>
+          <button id="closeExpenseModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <form id="expenseForm" class="form-stack" novalidate>
+          <div id="expenseFormError" class="alert alert-error hidden" role="alert"></div>
+          <div class="field">
+            <label for="expenseTitleInput">What was paid for?</label>
+            <input
+              id="expenseTitleInput"
+              type="text"
+              maxlength="60"
+              placeholder="e.g. Delivery rider, bags, fuel"
+              class="input"
+            />
+          </div>
+          <div class="field">
+            <label for="expenseAmountInput">Amount (₦)</label>
+            <input
+              id="expenseAmountInput"
+              type="number"
+              inputmode="decimal"
+              min="0.01"
+              step="0.01"
+              placeholder="2000"
+              class="input"
+            />
+          </div>
+          <button id="saveExpenseBtn" type="submit" class="btn btn-primary btn-block">
+            Save expense
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- RECORD DAMAGE MODAL -->
+    <div id="damageModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="damageModalTitle">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 id="damageModalTitle" class="section-title">Record damaged stock</h2>
+          <button id="closeDamageModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <form id="damageForm" class="form-stack" novalidate>
+          <div id="damageFormError" class="alert alert-error hidden" role="alert"></div>
+          <div class="field">
+            <label for="damageProductSelect">Product</label>
+            <select id="damageProductSelect" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="damageQtyInput">Damaged units</label>
+            <input
+              id="damageQtyInput"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="1"
+              value="1"
+              class="input"
+            />
+          </div>
+          <div class="field">
+            <label for="damageNoteInput">Note (optional)</label>
+            <input
+              id="damageNoteInput"
+              type="text"
+              maxlength="60"
+              placeholder="e.g. Broken bottle"
+              class="input"
+            />
+          </div>
+          <button id="saveDamageBtn" type="submit" class="btn btn-primary btn-block">
+            Save damage
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- COLLECT PAYMENT MODAL -->
+    <div id="collectModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="collectModalTitle">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 id="collectModalTitle" class="section-title">Collect debt payment</h2>
+          <button id="closeCollectModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <form id="collectForm" class="form-stack" novalidate>
+          <div id="collectFormError" class="alert alert-error hidden" role="alert"></div>
+          <div id="collectDebtSummary" class="summary-box"></div>
+          <div class="field">
+            <label for="collectAmountInput">Amount received now (₦)</label>
+            <input
+              id="collectAmountInput"
+              type="number"
+              inputmode="decimal"
+              min="0.01"
+              step="0.01"
+              class="input"
+            />
+          </div>
+          <p class="muted small" style="margin: 0">
+            Adds to receipts on the active Lagos date. Does not change sales or profit.
+          </p>
+          <button id="saveCollectBtn" type="submit" class="btn btn-primary btn-block">
+            Save payment
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- CHECK MY BUSINESS MODAL -->
+    <div id="checkModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="checkModalTitle">
+      <div class="modal-sheet form-stack">
+        <div class="modal-head" style="margin-bottom: 0">
+          <h2 id="checkModalTitle" class="section-title">Check My Business</h2>
+          <button id="closeCheckModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <div id="checkError" class="alert alert-error hidden" role="alert"></div>
+
+        <!-- STEP 1: SELECT, COUNT & EXPLAIN -->
+        <div id="checkStepEdit" class="form-stack">
+          <div class="field">
+            <label for="checkProductSelect">Product</label>
+            <select id="checkProductSelect" class="select"></select>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-box" style="box-shadow: none; background: var(--surface-soft)">
+              <div class="stat-label">Expected stock</div>
+              <div id="checkExpectedVal" class="stat-value">0</div>
+            </div>
+            <div class="stat-box" style="box-shadow: none; background: var(--surface-soft)">
+              <div class="stat-label">Difference</div>
+              <div id="checkDiffVal" class="stat-value">-</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="checkCountedInput">How many are on the shelf?</label>
+            <input
+              id="checkCountedInput"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              placeholder="Enter count (0 or more)"
+              class="input"
+            />
+          </div>
+
+          <div id="checkMatchBox" class="alert alert-info hidden">
+            Counts match expected stock. Confirm to save this check or cancel.
+          </div>
+
+          <div id="checkExcessBox" class="alert alert-amber hidden">
+            More units counted than expected. Please recount the shelf before saving, or flag this excess for review.
+          </div>
+
+          <!-- FOUR SHORTAGE OPTIONS -->
+          <div id="checkShortageSection" class="form-stack hidden">
+            <div class="section-header" style="margin-bottom: 0">
+              <strong style="font-size: 13px">Where did the missing units go?</strong>
+              <span id="checkAllocBadge" class="badge badge-amber">0 of 0</span>
+            </div>
+
+            <!-- 1. Forgotten Sale -->
+            <div id="chkSaleCard" class="option-card">
+              <div class="option-head" data-chk-focus="chkSaleQtyInput">
+                <div>
+                  <div class="item-title">Forgotten Sale</div>
+                  <div class="item-meta">Sold earlier without recording</div>
+                </div>
+                <input
+                  id="chkSaleQtyInput"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  value="0"
+                  aria-label="Forgotten Sale quantity"
+                  class="option-qty-input"
+                />
+              </div>
+
+              <div id="chkSaleDetails" class="form-stack hidden">
+                <div class="field-row">
+                  <div class="field">
+                    <label for="chkSalePriceInput">Unit selling price (₦)</label>
+                    <input
+                      id="chkSalePriceInput"
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      step="0.01"
+                      class="input"
+                    />
+                  </div>
+                  <div class="field">
+                    <label>Total</label>
+                    <div id="chkSaleTotalText" class="input" style="display:flex;align-items:center;font-weight:700;background:var(--surface)">₦0</div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="section-header" style="margin-bottom: 0">
+                    <label for="chkSalePaidInput">How much was paid? (₦)</label>
+                    <div style="display: flex; gap: 6px">
+                      <button id="chkPayFullBtn" type="button" class="chip-btn">Full</button>
+                      <button id="chkPayZeroBtn" type="button" class="chip-btn">₦0</button>
+                    </div>
+                  </div>
+                  <input
+                    id="chkSalePaidInput"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="0.01"
+                    class="input"
+                  />
+                </div>
+
+                <div class="summary-row" style="font-size: 13px">
+                  <span>Balance owed</span>
+                  <strong id="chkSaleBalanceText">₦0</strong>
+                </div>
+
+                <div id="chkSaleCustomerSection" class="form-stack hidden">
+                  <div class="field">
+                    <label for="chkSaleCustomerSelect">Customer (if money is owed)</label>
+                    <select id="chkSaleCustomerSelect" class="select"></select>
+                  </div>
+                  <div id="chkSaleNewCustomerField" class="field">
+                    <label for="chkSaleCustomerAliasInput">Customer name or alias</label>
+                    <input
+                      id="chkSaleCustomerAliasInput"
+                      type="text"
+                      maxlength="40"
+                      placeholder="e.g. Customer A"
+                      class="input"
+                    />
+                  </div>
+                </div>
+
+                <label class="checkbox-row">
+                  <input id="chkSaleUncertainChk" type="checkbox" />
+                  <span>Older or uncertain date (hold for review)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. Damaged Goods -->
+            <div id="chkDamageCard" class="option-card">
+              <div class="option-head" data-chk-focus="chkDamageQtyInput">
+                <div>
+                  <div class="item-title">Damaged Goods</div>
+                  <div class="item-meta">Deducts cost once as a loss</div>
+                </div>
+                <input
+                  id="chkDamageQtyInput"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  value="0"
+                  aria-label="Damaged Goods quantity"
+                  class="option-qty-input"
+                />
+              </div>
+            </div>
+
+            <!-- 3. Personal Use -->
+            <div id="chkPersonalCard" class="option-card">
+              <div class="option-head" data-chk-focus="chkPersonalQtyInput">
+                <div>
+                  <div class="item-title">Personal Use</div>
+                  <div class="item-meta">No sale or business expense</div>
+                </div>
+                <input
+                  id="chkPersonalQtyInput"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  value="0"
+                  aria-label="Personal Use quantity"
+                  class="option-qty-input"
+                />
+              </div>
+            </div>
+
+            <!-- 4. Unexplained/Missing Stock -->
+            <div id="chkUnexplainedCard" class="option-card">
+              <div class="option-head" data-chk-focus="chkUnexplainedQtyInput">
+                <div>
+                  <div class="item-title">Unexplained/Missing Stock</div>
+                  <div class="item-meta">Left on books &amp; flagged for review</div>
+                </div>
+                <input
+                  id="chkUnexplainedQtyInput"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  value="0"
+                  aria-label="Unexplained/Missing Stock quantity"
+                  class="option-qty-input"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="checkPrimaryActionBtn" type="button" class="btn btn-primary" disabled>
+              Preview
+            </button>
+            <button id="checkCancelBtn" type="button" class="btn btn-secondary">
+              Cancel
+            </button>
+          </div>
+          <button id="checkRecountBtn" type="button" class="btn btn-amber btn-block hidden">
+            Recount shelf
+          </button>
+        </div>
+
+        <!-- STEP 2: BEFORE -> AFTER PREVIEW -->
+        <div id="checkStepPreview" class="form-stack hidden">
+          <div id="checkPreviewSummaryLabel" class="muted"></div>
+
+          <div class="card card-compact" style="box-shadow: none; padding: 8px 10px">
+            <table class="compare-table" aria-label="Current records and after correction preview">
+              <thead>
+                <tr>
+                  <th>Figure</th>
+                  <th class="num">Current Records</th>
+                  <th class="num">After Correction</th>
+                </tr>
+              </thead>
+              <tbody id="checkPreviewTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="checkBusinessMeaningCard" class="summary-box" aria-live="polite">
+            <strong style="font-size: 13px; color: var(--emerald-dark)">What this means for your business</strong>
+            <div id="checkBusinessMeaningList" class="meaning-list"></div>
+          </div>
+
+          <div id="checkUnresolvedWarning" class="alert alert-amber hidden"></div>
+
+          <button id="checkConfirmSaveBtn" type="button" class="btn btn-primary btn-block">
+            Confirm and Save
+          </button>
+          <div class="action-row">
+            <button id="checkBackBtn" type="button" class="btn btn-secondary">
+              Back
+            </button>
+            <button id="checkPreviewCancelBtn" type="button" class="btn btn-secondary">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLOSE THE DAY MODAL -->
+    <div id="closeDayModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="closeDayModalTitle">
+      <div class="modal-sheet form-stack">
+        <div class="modal-head" style="margin-bottom: 0">
+          <h2 id="closeDayModalTitle" class="section-title">Close the day</h2>
+          <button id="closeDayModalCloseBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <div id="closeDayError" class="alert alert-error hidden" role="alert"></div>
+        <div id="closeDayDateLabel" class="muted"></div>
+
+        <div class="card card-compact form-stack" style="box-shadow: none; gap: 6px">
+          <strong style="font-size: 13px">Quick reminders before closing</strong>
+          <div class="preset-row">
+            <button id="closeGoExpenseBtn" type="button" class="chip-btn">Forgotten expense?</button>
+            <button id="closeGoSaleBtn" type="button" class="chip-btn">Forgotten credit sale?</button>
+            <button id="closeGoCollectBtn" type="button" class="chip-btn">Forgotten payment?</button>
+          </div>
+        </div>
+
+        <div id="closeIssuesBox" class="form-stack"></div>
+
+        <div id="closePlainSummary" class="summary-box"></div>
+
+        <button id="saveDayCloseBtn" type="button" class="btn btn-primary btn-block">
+          Save day close
+        </button>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 8px" class="form-stack">
+          <strong style="font-size: 13px">Saved history (checks &amp; day closes)</strong>
+          <div id="closeHistoryList" class="list-stack"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEST SHOPS & PRACTICE DATE MODAL -->
+    <div id="shopModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
+      <div class="modal-sheet form-stack">
+        <div class="modal-head" style="margin-bottom: 0">
+          <h2 id="shopModalTitle" class="section-title">Test shops &amp; practice day</h2>
+          <button id="closeShopModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <p class="muted" style="margin: 0">
+          Use separate shops (e.g. Shop A, Shop B, Main Demo). Switching never deletes records.
+        </p>
+
+        <form id="newShopForm" class="form-stack" novalidate>
+          <div id="shopFormError" class="alert alert-error hidden" role="alert"></div>
+          <div class="field">
+            <label for="newShopNameInput">New test shop name</label>
+            <input
+              id="newShopNameInput"
+              type="text"
+              maxlength="40"
+              placeholder="e.g. Shop B"
+              autocomplete="off"
+              class="input"
+            />
+          </div>
+          <div class="preset-row" aria-label="Suggested test shop names">
+            <button type="button" class="chip-btn" data-shop-preset="Shop B">Shop B</button>
+            <button type="button" class="chip-btn" data-shop-preset="Stage 2 Practice">Stage 2 Practice</button>
+            <button type="button" class="chip-btn" data-shop-preset="Main Demo">Main Demo</button>
+            <button type="button" class="chip-btn" data-shop-preset="Android Test">Android Test</button>
+          </div>
+          <button id="createShopBtn" type="submit" class="btn btn-primary btn-block">
+            New test shop
+          </button>
+        </form>
+
+        <div>
+          <div class="field" style="margin-bottom: 6px">
+            <label>Saved shops (tap to switch)</label>
+          </div>
+          <div id="shopList" class="list-stack"></div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 10px" class="form-stack">
+          <div class="section-header" style="margin-bottom: 0">
+            <strong style="font-size: 13px">Testing only: Practice Lagos date</strong>
+            <span id="modalDateStatus" class="badge badge-neutral">Today</span>
+          </div>
+          <p class="muted small" style="margin: 0">
+            For next-day testing without changing your device clock. Normal business use always uses real today.
+          </p>
+          <div class="action-row">
+            <button id="modalSimNextBtn" type="button" class="btn btn-amber">
+              Simulate next day (+1)
+            </button>
+            <button id="modalSimResetBtn" type="button" class="btn btn-secondary">
+              Reset to today
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CORRECT A MISTAKE MODAL -->
+    <div id="correctModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="correctModalTitle">
+      <div class="modal-sheet form-stack">
+        <div class="modal-head" style="margin-bottom: 0">
+          <h2 id="correctModalTitle" class="section-title">Correct a Mistake</h2>
+          <button id="closeCorrectModalBtn" type="button" class="close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <div id="correctError" class="alert alert-error hidden" role="alert"></div>
+
+        <!-- STEP 1: SHOW ORIGINAL RECORD + EDIT FIELDS -->
+        <div id="correctStepEdit" class="form-stack">
+          <div id="correctOriginalBox" class="summary-box" style="background: var(--surface-soft); border-color: var(--border)"></div>
+
+          <div id="correctFieldsBox" class="form-stack"></div>
+
+          <div class="field">
+            <label for="correctReasonInput">Reason (optional)</label>
+            <input
+              id="correctReasonInput"
+              type="text"
+              maxlength="80"
+              placeholder="e.g. Typed an extra zero"
+              class="input"
+            />
+          </div>
+
+          <div class="action-row">
+            <button id="correctPreviewBtn" type="button" class="btn btn-primary">
+              Preview correction
+            </button>
+            <button id="correctCancelBtn" type="button" class="btn btn-secondary">
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: ORIGINAL vs CORRECTED PREVIEW + CONFIRMATION -->
+        <div id="correctStepPreview" class="form-stack hidden">
+          <div class="card card-compact" style="box-shadow: none; padding: 8px 10px">
+            <table class="compare-table" aria-label="Original and corrected values">
+              <thead>
+                <tr>
+                  <th>Detail</th>
+                  <th class="num">Original / Current</th>
+                  <th class="num">Corrected</th>
+                </tr>
+              </thead>
+              <tbody id="correctPreviewTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="correctImpactBox" class="summary-box"></div>
+
+          <p class="muted small" style="margin: 0">
+            Original values stay preserved in your correction history. Nothing is silently deleted.
+          </p>
+
+          <button id="correctConfirmBtn" type="button" class="btn btn-primary btn-block">
+            Confirm and Apply Correction
+          </button>
+          <div class="action-row">
+            <button id="correctBackBtn" type="button" class="btn btn-secondary">
+              Back
+            </button>
+            <button id="correctPreviewCancelBtn" type="button" class="btn btn-secondary">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
